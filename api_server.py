@@ -245,10 +245,12 @@ class RAGAPIRequestHandler(BaseHTTPRequestHandler):
             self._respond_json({"error": "Not Found"}, status=404)
 
 
-def run_server(port=8000):
-    server_address = ("127.0.0.1", port)
+def run_server():
+    host = "0.0.0.0"
+    port = int(os.environ.get("PORT", 8000))
+    server_address = (host, port)
     httpd = HTTPServer(server_address, RAGAPIRequestHandler)
-    print(f"✓ Python Agentic RAG API Server running on http://127.0.0.1:{port}", flush=True)
+    print(f"✓ Python Agentic RAG API Server running on http://{host}:{port}", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
@@ -258,3 +260,4 @@ def run_server(port=8000):
 
 if __name__ == "__main__":
     run_server()
+
