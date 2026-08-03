@@ -192,8 +192,13 @@ class RAGAPIRequestHandler(BaseHTTPRequestHandler):
                     "chunks_count": chunks_count
                 })
             except Exception as e:
-                print("POST /api/upload error:", traceback.format_exc(), flush=True)
-                self._respond_json({"success": False, "error": str(e)}, status=500)
+                tb = traceback.format_exc()
+
+                print("=" * 80, flush=True)
+                print("POST /api/upload error:", tb, flush=True)
+                print(tb, flush=True)
+                print("=" * 80, flush=True)
+                self._respond_json({"success": False, "error": str(e)}, status=500,)
 
         elif self.path in ("/api/query", "/api/query/"):
             try:
