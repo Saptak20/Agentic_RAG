@@ -1,6 +1,7 @@
 import os
 import sys
 import json
+import re
 import traceback
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
@@ -14,16 +15,6 @@ from agent.agent import SingleAgent
 from rag.vector_store import VectorStoreManager
 from rag.ingestion import DocumentLoader
 from utils.file_handler import FileHandler
-
-
-class UploadedFileWrapper:
-    """Wrapper matching Streamlit's UploadedFile interface expected by FileHandler.save_upload"""
-    def __init__(self, filename, content_bytes):
-        self.name = filename
-        self._bytes = content_bytes
-
-    def getbuffer(self):
-        return self._bytes
 
 
 # Global backend instances
@@ -45,14 +36,15 @@ def get_backend():
 
 
 def parse_multipart(raw_body, content_type):
-    """Parse multipart/form-data payload reliably"""
+    """Parse multipart/form-data payload reliably across browsers and environments"""
     boundary = None
     for param in content_type.split(";"):
         param = param.strip()
-        if param.startswith("boundary="):
-            boundary = param.split("=", 1)[1].strip('"')
+        if param.lower().startswith("boundary="):
+            boundary = param.split("=", 1)[1].strip('"').strip("'")
             break
     if not boundary:
+        print("[api_server] Error: No boundary parameter found in Content-Type header.", flush=True)
         return []
 
     boundary_bytes = ("--" + boundary).encode("utf-8")
@@ -60,25 +52,31 @@ def parse_multipart(raw_body, content_type):
 
     files = []
     for part in parts:
-        if not part or part.startswith(b"--"):
+        if not part or part.strip() == b"--" or part.startswith(b"--"):
             continue
-        if b"\r\n\r\n" not in part:
+
+        if b"\r\n\r\n" in part:
+            header_bytes, body_bytes = part.split(b"\r\n\r\n", 1)
+        elif b"\n\n" in part:
+            header_bytes, body_bytes = part.split(b"\n\n", 1)
+        else:
             continue
-        header_bytes, body_bytes = part.split(b"\r\n\r\n", 1)
-        if body_bytes.endswith(b"\r\n"):
-            body_bytes = body_bytes[:-2]
+
+        # Strip trailing boundary newline markers
+        body_bytes = body_bytes.rstrip(b"\r\n").rstrip(b"-")
 
         headers_str = header_bytes.decode("utf-8", errors="replace")
         filename = None
-        for line in headers_str.split("\r\n"):
-            if "content-disposition" in line.lower() and "filename=" in line:
-                for segment in line.split(";"):
-                    segment = segment.strip()
-                    if segment.startswith("filename="):
-                        filename = segment.split("=", 1)[1].strip('"')
-                        break
-        if filename:
+        for line in headers_str.splitlines():
+            if "content-disposition" in line.lower():
+                match = re.search(r'filename=["\']?([^"\'\r\n;]+)["\']?', line, re.IGNORECASE)
+                if match:
+                    filename = match.group(1).strip()
+                    break
+
+        if filename and body_bytes:
             files.append((filename, body_bytes))
+
     return files
 
 
@@ -89,11 +87,12 @@ class RAGAPIRequestHandler(BaseHTTPRequestHandler):
     def _send_cors_headers(self):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "*")
 
     def do_OPTIONS(self):
         self.send_response(200)
         self._send_cors_headers()
+        self.send_header("Access-Control-Max-Age", "86400")
         self.end_headers()
 
     def _respond_json(self, data, status=200):
@@ -147,23 +146,34 @@ class RAGAPIRequestHandler(BaseHTTPRequestHandler):
                 content_length = int(self.headers.get("Content-Length", 0))
 
                 if not content_type.startswith("multipart/form-data"):
-                    self._respond_json({"error": "Expected multipart/form-data"}, status=400)
+                    self._respond_json(
+                        {"success": False, "error": f"Invalid Content-Type '{content_type}'. Expected multipart/form-data."},
+                        status=400
+                    )
                     return
 
                 raw_body = self.rfile.read(content_length)
                 uploaded_files = parse_multipart(raw_body, content_type)
+
+                if not uploaded_files:
+                    self._respond_json(
+                        {"success": False, "error": "No file attachments found in request payload. Ensure file field key is 'files'."},
+                        status=400
+                    )
+                    return
+
                 uploaded_files_processed = []
                 total_new_chunks = 0
 
                 for filename, file_bytes in uploaded_files:
-                    wrapper = UploadedFileWrapper(filename, file_bytes)
-                    temp_path = FileHandler.save_upload(wrapper)
+                    # FileHandler.save_upload now seamlessly supports (file_bytes, filename) or uploaded_file object
+                    temp_path = FileHandler.save_upload(file_bytes, filename)
 
                     if temp_path and os.path.exists(temp_path):
                         try:
                             chunks = dl.process_document(temp_path)
                             if chunks:
-                                metadata = [{"source": filename} for _ in chunks]
+                                metadata = [{"source": filename, "page": 1} for _ in chunks]
                                 vm.add_documents(chunks, metadata=metadata)
                                 total_new_chunks += len(chunks)
                                 uploaded_files_processed.append({
@@ -174,7 +184,6 @@ class RAGAPIRequestHandler(BaseHTTPRequestHandler):
                         finally:
                             FileHandler.cleanup_temp_files()
 
-                # Calculate updated stats
                 chunks_count = 0
                 docs_count = 0
                 if vm.vector_store is not None:
@@ -193,12 +202,10 @@ class RAGAPIRequestHandler(BaseHTTPRequestHandler):
                 })
             except Exception as e:
                 tb = traceback.format_exc()
-
                 print("=" * 80, flush=True)
                 print("POST /api/upload error:", tb, flush=True)
-                print(tb, flush=True)
                 print("=" * 80, flush=True)
-                self._respond_json({"success": False, "error": str(e)}, status=500,)
+                self._respond_json({"success": False, "error": str(e)}, status=500)
 
         elif self.path in ("/api/query", "/api/query/"):
             try:
@@ -222,7 +229,7 @@ class RAGAPIRequestHandler(BaseHTTPRequestHandler):
                         "id": f"doc-{idx}",
                         "source": src,
                         "snippet": doc.page_content,
-                        "score": 0.90 - (idx * 0.05),
+                        "score": round(0.95 - (idx * 0.04), 2),
                         "pageNumber": doc.metadata.get("page", 1)
                     })
 
@@ -265,4 +272,3 @@ def run_server():
 
 if __name__ == "__main__":
     run_server()
-

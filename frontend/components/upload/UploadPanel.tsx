@@ -6,7 +6,7 @@ import { GlassCard } from "@/components/ui/GlassCard"
 import { UploadTimeline, ProcessingStage } from "@/components/upload/UploadTimeline"
 import { UploadedFile } from "@/lib/types"
 import { uploadDocumentsToBackend } from "@/lib/api"
-import { Upload, FileText, FileSpreadsheet, CheckCircle2, Loader2, Trash2, ArrowUpRight, File } from "lucide-react"
+import { Upload, FileText, FileSpreadsheet, CheckCircle2, Loader2, Trash2, ArrowUpRight, File, AlertCircle, Terminal } from "lucide-react"
 
 interface UploadPanelProps {
   files: UploadedFile[]
@@ -27,9 +27,18 @@ export function UploadPanel({
   const [processingStage, setProcessingStage] = useState<ProcessingStage>("idle")
   const [rawFiles, setRawFiles] = useState<File[]>([])
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [errorDetails, setErrorDetails] = useState<string | null>(null)
+  const [showDebugLogs, setShowDebugLogs] = useState(false)
 
   const handleUploadFiles = (uploaded: File[]) => {
     setErrorMessage(null)
+    setErrorDetails(null)
+
+    console.log(`[UploadPanel] User selected ${uploaded.length} file(s):`)
+    uploaded.forEach((f, i) =>
+      console.log(`[UploadPanel] File ${i + 1}: name="${f.name}", size=${f.size} bytes, type="${f.type}"`)
+    )
+
     setRawFiles((prev) => [...prev, ...uploaded])
 
     const newEntries: UploadedFile[] = uploaded.map((f, i) => ({
@@ -63,10 +72,24 @@ export function UploadPanel({
   }
 
   const handleProcessFiles = async () => {
-    if (rawFiles.length === 0 && files.length === 0) return
-    setErrorMessage(null)
-    setIsProcessing(true)
+    if (rawFiles.length === 0 && files.length === 0) {
+      console.warn("[UploadPanel] Process requested but file queue is empty.")
+      return
+    }
 
+    const targetUrl = `${process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api"}/upload`
+    console.log(`[UploadPanel] ==================================================`)
+    console.log(`[UploadPanel] STARTING UPLOAD PIPELINE`)
+    console.log(`[UploadPanel] Target API Endpoint URL: "${targetUrl}"`)
+    console.log(`[UploadPanel] Total raw File objects to send: ${rawFiles.length}`)
+    rawFiles.forEach((f, idx) =>
+      console.log(`[UploadPanel]   - [${idx + 1}] Name: "${f.name}", Size: ${f.size} B, Type: "${f.type}"`)
+    )
+    console.log(`[UploadPanel] ==================================================`)
+
+    setErrorMessage(null)
+    setErrorDetails(null)
+    setIsProcessing(true)
     setProcessingStage("uploading")
 
     setTimeout(() => {
@@ -76,8 +99,16 @@ export function UploadPanel({
     try {
       const result = await uploadDocumentsToBackend(rawFiles)
 
+      console.log(`[UploadPanel] Backend Response Object Received:`, result)
+
       if (!result.success) {
-        throw new Error(result.error || "Document upload failed")
+        console.error(`[UploadPanel] Upload pipeline failed:`, result.error)
+        console.error(`[UploadPanel] Complete Error Details:`, result.rawErrorDetails)
+        setErrorMessage(result.error || "Document upload failed on backend server.")
+        setErrorDetails(result.rawErrorDetails || null)
+        setIsProcessing(false)
+        setProcessingStage("idle")
+        return
       }
 
       setProcessingStage("embedding")
@@ -85,6 +116,7 @@ export function UploadPanel({
       setTimeout(() => {
         setProcessingStage("indexed")
 
+        console.log(`[UploadPanel] Upload successful. Updating file queue ready status with backend chunk counts.`)
         setFiles((prev) =>
           prev.map((f) => {
             const match = result.files_processed.find((p) => p.name === f.name)
@@ -93,7 +125,6 @@ export function UploadPanel({
               status: "ready",
               chunksCount: match ? match.chunks : (f.chunksCount || 0),
             }
-
           })
         )
 
@@ -106,9 +137,11 @@ export function UploadPanel({
         setRawFiles([])
       }, 2500)
     } catch (err: any) {
+      console.error(`[UploadPanel] Exception caught during handleProcessFiles:`, err)
       setIsProcessing(false)
       setProcessingStage("idle")
-      setErrorMessage(err.message || "Failed to process documents")
+      setErrorMessage(err?.message || "Unexpected exception during upload process")
+      setErrorDetails(String(err?.stack || err))
     }
   }
 
@@ -129,11 +162,36 @@ export function UploadPanel({
         </div>
       </div>
 
-      {/* Error Message Callout */}
+      {/* Comprehensive Error Callout & Debugging Inspector */}
       {errorMessage && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-300">
-          ⚠️ {errorMessage}
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: -5 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 space-y-2 text-xs text-rose-700 dark:text-rose-300 shadow-lg"
+        >
+          <div className="flex items-start justify-between gap-2 font-semibold">
+            <div className="flex items-center gap-1.5">
+              <AlertCircle className="h-4 w-4 text-rose-500 flex-shrink-0" />
+              <span>Upload Failed: {errorMessage}</span>
+            </div>
+            {errorDetails && (
+              <button
+                type="button"
+                onClick={() => setShowDebugLogs(!showDebugLogs)}
+                className="flex items-center gap-1 text-[10px] font-mono underline hover:text-rose-900 dark:hover:text-white"
+              >
+                <Terminal className="h-3 w-3" />
+                {showDebugLogs ? "Hide Logs" : "Inspect Logs"}
+              </button>
+            )}
+          </div>
+
+          {errorDetails && showDebugLogs && (
+            <pre className="mt-2 p-2.5 rounded-lg bg-black/80 text-rose-200 font-mono text-[10px] whitespace-pre-wrap overflow-x-auto max-h-40 border border-rose-500/20">
+              {errorDetails}
+            </pre>
+          )}
+        </motion.div>
       )}
 
       {/* Drag & Drop Zone */}
