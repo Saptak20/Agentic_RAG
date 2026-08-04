@@ -1,6 +1,14 @@
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api"
-).replace(/\/$/, "")
+const getApiBaseUrl = (): string => {
+  let base = (
+    process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000"
+  ).trim().replace(/\/$/, "")
+
+  // Strip trailing /api if present to ensure single /api route append
+  if (base.endsWith("/api")) {
+    base = base.slice(0, -4)
+  }
+  return base
+}
 
 export interface APIStatusResponse {
   status: string
@@ -41,9 +49,16 @@ export interface APIQueryResponse {
 }
 
 export async function fetchSystemStatus(): Promise<APIStatusResponse> {
-  const url = `${API_BASE_URL}/status`
+  const baseUrl = getApiBaseUrl()
+  const primaryUrl = `${baseUrl}/api/status`
+  const fallbackUrl = `${baseUrl}/status`
+
   try {
-    const res = await fetch(url, { cache: "no-store" })
+    let res = await fetch(primaryUrl, { cache: "no-store" })
+    if (!res.ok && res.status === 404) {
+      res = await fetch(fallbackUrl, { cache: "no-store" })
+    }
+
     if (!res.ok) {
       let backendErrorMsg = `HTTP Error ${res.status}: ${res.statusText}`
       let rawDetails = ""
@@ -67,7 +82,14 @@ export async function fetchSystemStatus(): Promise<APIStatusResponse> {
         rawErrorDetails: rawDetails,
       }
     }
-    return await res.json()
+
+    const data = await res.json()
+    return {
+      status: "ready",
+      vector_store_ready: Boolean(data.vector_store_ready),
+      docs_count: Number(data.docs_count || 0),
+      chunks_count: Number(data.chunks_count || 0),
+    }
   } catch (err: any) {
     return {
       status: "offline",
@@ -81,7 +103,9 @@ export async function fetchSystemStatus(): Promise<APIStatusResponse> {
 }
 
 export async function uploadDocumentsToBackend(files: File[]): Promise<APIUploadResponse> {
-  const url = `${API_BASE_URL}/upload`
+  const baseUrl = getApiBaseUrl()
+  const url = `${baseUrl}/api/upload`
+
   console.log(`[API Upload] Starting upload of ${files.length} file(s) to ${url}`)
   files.forEach((f, i) =>
     console.log(`[API Upload] File ${i + 1}: ${f.name} (${f.size} bytes, type: ${f.type})`)
@@ -150,7 +174,8 @@ export async function sendQueryToBackend(
   query: string,
   useRetrieval: boolean = true
 ): Promise<APIQueryResponse> {
-  const url = `${API_BASE_URL}/query`
+  const baseUrl = getApiBaseUrl()
+  const url = `${baseUrl}/api/query`
   console.log(`[API Query] Sending prompt query to ${url}:`, query)
 
   try {
@@ -209,7 +234,8 @@ export async function resetBackendSystem(): Promise<{
   error?: string
   rawErrorDetails?: string
 }> {
-  const url = `${API_BASE_URL}/reset`
+  const baseUrl = getApiBaseUrl()
+  const url = `${baseUrl}/api/reset`
   console.log(`[API Reset] Sending reset request to ${url}`)
 
   try {

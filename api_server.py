@@ -105,7 +105,8 @@ class RAGAPIRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path in ("/api/status", "/api/status/"):
+        clean_path = self.path.split("?")[0].rstrip("/")
+        if clean_path in ("/status", "/api/status"):
             try:
                 _, vm, _ = get_backend()
                 is_ready = vm.vector_store is not None or vm._has_existing_store()
@@ -139,13 +140,14 @@ class RAGAPIRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         agent, vm, dl = get_backend()
+        clean_path = self.path.split("?")[0].rstrip("/")
 
-        if self.path in ("/api/upload", "/api/upload/"):
+        if clean_path in ("/upload", "/api/upload"):
             try:
                 content_type = self.headers.get("Content-Type", "")
                 content_length = int(self.headers.get("Content-Length", 0))
 
-                if not content_type.startswith("multipart/form-data"):
+                if not content_type.lower().startswith("multipart/form-data"):
                     self._respond_json(
                         {"success": False, "error": f"Invalid Content-Type '{content_type}'. Expected multipart/form-data."},
                         status=400
@@ -166,7 +168,7 @@ class RAGAPIRequestHandler(BaseHTTPRequestHandler):
                 total_new_chunks = 0
 
                 for filename, file_bytes in uploaded_files:
-                    # FileHandler.save_upload now seamlessly supports (file_bytes, filename) or uploaded_file object
+                    # FileHandler.save_upload natively supports (file_bytes, filename) or uploaded_file object
                     temp_path = FileHandler.save_upload(file_bytes, filename)
 
                     if temp_path and os.path.exists(temp_path):
@@ -207,7 +209,7 @@ class RAGAPIRequestHandler(BaseHTTPRequestHandler):
                 print("=" * 80, flush=True)
                 self._respond_json({"success": False, "error": str(e)}, status=500)
 
-        elif self.path in ("/api/query", "/api/query/"):
+        elif clean_path in ("/query", "/api/query"):
             try:
                 length = int(self.headers.get("Content-Length", 0))
                 raw_data = self.rfile.read(length).decode("utf-8")
@@ -243,7 +245,7 @@ class RAGAPIRequestHandler(BaseHTTPRequestHandler):
                 print("POST /api/query error:", traceback.format_exc(), flush=True)
                 self._respond_json({"error": f"Agent processing failed: {str(e)}"}, status=500)
 
-        elif self.path in ("/api/reset", "/api/reset/"):
+        elif clean_path in ("/reset", "/api/reset"):
             try:
                 agent.reset_memory()
                 vm.clear()
