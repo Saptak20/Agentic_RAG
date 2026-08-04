@@ -3,16 +3,32 @@
 import React from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
+import remarkMath from "remark-math"
+import rehypeKatex from "rehype-katex"
+
+import "katex/dist/katex.min.css"
 
 interface MarkdownRendererProps {
   content: string
 }
 
+const preprocessLaTeX = (text: string): string => {
+  if (!text) return ""
+  // Convert \[ ... \] block math delimiters to $$ ... $$
+  let result = text.replace(/\\\[([\s\S]*?)\\\]/g, (_, math) => `\n$$\n${math.trim()}\n$$\n`)
+  // Convert \( ... \) inline math delimiters to $ ... $
+  result = result.replace(/\\\(([\s\S]*?)\\\)/g, (_, math) => `$${math.trim()}$`)
+  return result
+}
+
 export function MarkdownRenderer({ content }: MarkdownRendererProps) {
+  const formattedContent = preprocessLaTeX(content)
+
   return (
-    <div className="prose dark:prose-invert prose-xs max-w-none space-y-2 text-xs leading-relaxed">
+    <div className="prose dark:prose-invert prose-xs max-w-none space-y-2 text-xs leading-relaxed overflow-x-auto">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeKatex]}
         components={{
           h1: ({ children }) => (
             <h1 className="text-sm font-bold text-graphite-900 dark:text-white mt-3 mb-1.5 border-b border-black/10 dark:border-white/10 pb-1">
@@ -88,7 +104,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
           ),
         }}
       >
-        {content}
+        {formattedContent}
       </ReactMarkdown>
     </div>
   )
