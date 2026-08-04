@@ -147,7 +147,7 @@ export default function ChatPanel({
           // Document RAG Onboarding Empty State
           <div className="h-full flex flex-col items-center justify-center text-center p-4 max-w-xl mx-auto space-y-6">
             <motion.div
-              className="w-20 h-20 rounded-2xl glass-panel flex items-center justify-center shadow-2xl border border-white/60 dark:border-white/15"
+              className="w-20 h-20 rounded-2xl glass-panel flex items-center justify-center shadow-[0_12px_32px_rgba(15,23,42,0.12)] border border-black/12 dark:border-white/15"
               animate={{ y: [0, -6, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
             >
@@ -166,13 +166,13 @@ export default function ChatPanel({
             </div>
 
             {/* Workflow Step Cards */}
-            <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+            <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-left">
               {onboardingSteps.map((item) => {
                 const IconComponent = item.icon
                 return (
                   <div
                     key={item.step}
-                    className="rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-graphite-900/50 p-4 space-y-1.5 shadow-sm transition-all hover:border-white/90 dark:hover:border-white/20 hover:bg-white/80 dark:hover:bg-graphite-900/80 hover:-translate-y-0.5 backdrop-blur-xl"
+                    className="rounded-2xl border border-black/12 dark:border-white/12 bg-white/80 dark:bg-graphite-900/60 p-4 space-y-1.5 shadow-[0_8px_24px_rgba(15,23,42,0.08),0_2px_6px_rgba(15,23,42,0.05)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.6)] backdrop-blur-2xl transition-all duration-300 ease-out hover:-translate-y-[2px] hover:shadow-[0_14px_32px_rgba(15,23,42,0.12)] dark:hover:shadow-[0_24px_50px_rgba(0,0,0,0.8)] hover:border-black/20 dark:hover:border-white/25 hover:bg-white/95 dark:hover:bg-graphite-900/85 ring-1 ring-black/5 dark:ring-white/10"
                   >
                     <div className="flex items-center gap-2">
                       <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-black/5 dark:bg-white/10 text-graphite-900 dark:text-white text-xs font-bold font-mono">
