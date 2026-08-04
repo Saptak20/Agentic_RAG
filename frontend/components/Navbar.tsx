@@ -23,10 +23,10 @@ export default function Navbar({ isStoreReady = false, chunksCount = 0, isOfflin
   }, [theme])
 
   return (
-    <header className="fixed top-2 sm:top-4 left-2 sm:left-4 right-2 sm:right-4 z-40 mx-auto max-w-7xl">
-      <div className="glass-panel flex h-14 items-center justify-between rounded-2xl px-3 sm:px-6">
+    <header className="fixed top-2 lg:top-4 left-2 lg:left-4 right-2 lg:right-4 z-40 mx-auto max-w-7xl">
+      <div className="glass-panel flex h-14 items-center justify-between rounded-2xl px-3 lg:px-6">
         {/* Brand & Mobile Sidebar Toggle */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 lg:gap-3">
           <button
             type="button"
             onClick={toggleMobileSidebar}
@@ -39,20 +39,20 @@ export default function Navbar({ isStoreReady = false, chunksCount = 0, isOfflin
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-graphite-900 dark:bg-white text-white dark:text-graphite-950 font-bold shadow-md">
             <Bot className="h-4 w-4" />
           </div>
-          <span className="text-xs sm:text-sm font-bold tracking-tight text-graphite-900 dark:text-white">
+          <span className="text-xs sm:text-sm lg:text-sm font-bold tracking-tight text-graphite-900 dark:text-white">
             Agentic <span className="text-gradient">RAG</span>
           </span>
         </div>
 
         {/* Status Indicators */}
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="flex items-center gap-2 lg:gap-4">
           {isOffline ? (
-            <div className="flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs text-amber-600 dark:text-amber-300">
+            <div className="flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 lg:px-3.5 py-1 text-[11px] lg:text-xs text-amber-600 dark:text-amber-300">
               <AlertTriangle className="h-3.5 w-3.5" />
               <span>Offline</span>
             </div>
           ) : (
-            <div className="flex items-center gap-2 sm:gap-2.5 rounded-full border border-black/10 dark:border-white/10 bg-white/40 dark:bg-graphite-900/60 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium backdrop-blur-md">
+            <div className="flex items-center gap-2 lg:gap-2.5 rounded-full border border-black/10 dark:border-white/10 bg-white/40 dark:bg-graphite-900/60 px-2.5 lg:px-3.5 py-1 lg:py-1.5 text-[11px] lg:text-xs font-medium backdrop-blur-md">
               <Database className="h-3.5 w-3.5 text-graphite-700 dark:text-zinc-300" />
               <span className="text-graphite-500 dark:text-graphite-400 hidden md:inline">Vector Store:</span>
               <div className="flex items-center gap-1.5">
