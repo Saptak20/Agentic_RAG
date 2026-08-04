@@ -147,7 +147,7 @@ export default function ChatPanel({
           // Document RAG Onboarding Empty State
           <div className="h-full flex flex-col items-center justify-center text-center p-4 max-w-xl mx-auto space-y-6">
             <motion.div
-              className="w-20 h-20 rounded-2xl glass-panel flex items-center justify-center shadow-2xl border border-black/10 dark:border-white/15"
+              className="w-20 h-20 rounded-2xl glass-panel flex items-center justify-center shadow-2xl border border-white/60 dark:border-white/15"
               animate={{ y: [0, -6, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
             >
@@ -172,7 +172,7 @@ export default function ChatPanel({
                 return (
                   <div
                     key={item.step}
-                    className="rounded-2xl border border-black/10 dark:border-white/10 bg-white/50 dark:bg-graphite-900/40 p-3.5 space-y-1.5 shadow-sm transition-all hover:border-black/20 dark:hover:border-white/20 hover:bg-white/70 dark:hover:bg-graphite-900/70"
+                    className="rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-graphite-900/50 p-4 space-y-1.5 shadow-sm transition-all hover:border-white/90 dark:hover:border-white/20 hover:bg-white/80 dark:hover:bg-graphite-900/80 hover:-translate-y-0.5 backdrop-blur-xl"
                   >
                     <div className="flex items-center gap-2">
                       <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-black/5 dark:bg-white/10 text-graphite-900 dark:text-white text-xs font-bold font-mono">
@@ -197,7 +197,7 @@ export default function ChatPanel({
             {messages.map((msg) => (
               <motion.div
                 key={msg.id}
-                className={`flex gap-3 ${
+                className={`flex gap-3.5 ${
                   msg.role === "user" ? "flex-row-reverse" : "flex-row"
                 }`}
                 initial={{ opacity: 0, y: 10 }}
@@ -208,8 +208,8 @@ export default function ChatPanel({
                 <div
                   className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl border ${
                     msg.role === "user"
-                      ? "bg-graphite-900 dark:bg-white border-graphite-900 dark:border-white text-white dark:text-graphite-950"
-                      : "bg-white/40 dark:bg-zinc-900 border-black/10 dark:border-white/15 text-graphite-900 dark:text-zinc-300"
+                      ? "bg-graphite-900 dark:bg-white border-graphite-900 dark:border-white text-white dark:text-graphite-950 shadow-md"
+                      : "bg-white/60 dark:bg-zinc-900 border-white/60 dark:border-white/15 text-graphite-900 dark:text-zinc-300 shadow-sm backdrop-blur-xl"
                   }`}
                 >
                   {msg.role === "user" ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
@@ -217,21 +217,21 @@ export default function ChatPanel({
 
                 {/* Message Bubble */}
                 <div
-                  className={`max-w-[88%] sm:max-w-[82%] rounded-2xl border p-4 text-xs leading-relaxed space-y-2 backdrop-blur-xl ${
+                  className={`max-w-[88%] sm:max-w-[82%] rounded-2xl border p-4 text-xs leading-relaxed space-y-2.5 backdrop-blur-2xl ${
                     msg.role === "user"
-                      ? "bg-graphite-900 dark:bg-zinc-900/90 border-graphite-900 dark:border-white/20 text-white shadow-lg"
-                      : "bg-white/80 dark:bg-zinc-950/90 border-black/10 dark:border-white/10 text-graphite-900 dark:text-zinc-200 shadow-md"
+                      ? "bg-graphite-950 dark:bg-zinc-900/95 border-graphite-950 dark:border-white/20 text-white shadow-lg"
+                      : "bg-white/85 dark:bg-graphite-950/85 border-white/60 dark:border-white/12 text-graphite-900 dark:text-zinc-100 shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_16px_40px_rgb(0,0,0,0.7)] ring-1 ring-black/5 dark:ring-white/10"
                   }`}
                 >
                   {msg.role === "user" ? (
-                    <div className="whitespace-pre-wrap">{msg.content}</div>
+                    <div className="whitespace-pre-wrap font-medium">{msg.content}</div>
                   ) : (
                     <MarkdownRenderer content={msg.content} />
                   )}
 
                   {/* Clickable Backend Citations */}
                   {msg.sources && msg.sources.length > 0 && (
-                    <div className="pt-2 border-t border-black/10 dark:border-white/10 flex flex-wrap items-center gap-1.5">
+                    <div className="pt-2.5 border-t border-black/10 dark:border-white/10 flex flex-wrap items-center gap-1.5">
                       <span className="text-[10px] font-semibold text-graphite-600 dark:text-zinc-400 flex items-center gap-1">
                         <FileText className="h-3 w-3" /> Sources:
                       </span>
@@ -249,7 +249,7 @@ export default function ChatPanel({
                     </div>
                   )}
 
-                  <div className="text-[9px] text-graphite-400 dark:text-zinc-500 text-right">{msg.timestamp}</div>
+                  <div className="text-[9px] text-graphite-400 dark:text-zinc-500 text-right font-mono">{msg.timestamp}</div>
                 </div>
               </motion.div>
             ))}
