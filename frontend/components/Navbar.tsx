@@ -11,8 +11,21 @@ interface NavbarProps {
 }
 
 export default function Navbar({ isStoreReady = false, chunksCount = 0, isOffline = false }: NavbarProps) {
-  const { toggleCommandPalette, theme, toggleTheme, toggleMobileSidebar } = useAppStore()
+  const { toggleCommandPalette, theme, toggleTheme, setTheme, toggleMobileSidebar } = useAppStore()
 
+  // Sync saved theme preference on initial mount
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("agentic_rag_theme") as "dark" | "light" | null
+      if (saved === "dark" || saved === "light") {
+        setTheme(saved)
+      } else {
+        setTheme("light") // Default to Light Mode on first-time visit
+      }
+    }
+  }, [setTheme])
+
+  // Apply dark class to <html> element
   useEffect(() => {
     const root = document.documentElement
     if (theme === "dark") {
