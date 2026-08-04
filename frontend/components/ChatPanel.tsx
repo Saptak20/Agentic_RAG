@@ -4,9 +4,10 @@ import { useState, useRef, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import MorphingInput from "./MorphingInput"
 import ConstellationLoader from "./ConstellationLoader"
+import { MarkdownRenderer } from "./MarkdownRenderer"
 import { Message, RetrievedDoc, AgentReasoning } from "@/lib/types"
 import { sendQueryToBackend } from "@/lib/api"
-import { Bot, User, FileText, ArrowRight } from "lucide-react"
+import { Bot, User, FileText, UploadCloud, Cpu, Search, CheckCircle2 } from "lucide-react"
 
 interface ChatPanelProps {
   messages: Message[]
@@ -24,11 +25,31 @@ export default function ChatPanel({
   const [isThinking, setIsThinking] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  const samplePrompts = [
-    "What is machine learning?",
-    "Explain Python programming language",
-    "How does Retrieval-Augmented Generation work?",
-    "What are vector embeddings?",
+  const onboardingSteps = [
+    {
+      step: "1",
+      icon: UploadCloud,
+      title: "Upload a Document",
+      desc: "Drag & drop PDF, TXT, or CSV files into the Document Management panel.",
+    },
+    {
+      step: "2",
+      icon: Cpu,
+      title: "Wait for Indexing",
+      desc: "Files are chunked, vectorized, and stored securely in ChromaDB.",
+    },
+    {
+      step: "3",
+      icon: Search,
+      title: "Ask Questions",
+      desc: "Type your query to trigger real-time vector search & Gemini reasoning.",
+    },
+    {
+      step: "4",
+      icon: CheckCircle2,
+      title: "Review Sources",
+      desc: "Explore retrieved document context cards & clickable citation pills.",
+    },
   ]
 
   useEffect(() => {
@@ -66,7 +87,6 @@ export default function ChatPanel({
         docSources: data.reasoning?.doc_sources ?? (data.sources || []),
       }
 
-
       if (onQueryResult) {
         onQueryResult(realDocs, realReasoning)
       }
@@ -103,7 +123,7 @@ export default function ChatPanel({
             }
             return newMessages
           })
-        }, index * 40)
+        }, 40)
       })
     } catch (err: any) {
       setIsThinking(false)
@@ -122,36 +142,53 @@ export default function ChatPanel({
   return (
     <div className="glass-panel rounded-2xl flex flex-col h-full overflow-hidden shadow-2xl">
       {/* Chat Scroll Area */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-6">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
         {messages.length === 0 ? (
-          // Empty State
-          <div className="h-full flex flex-col items-center justify-center text-center p-4">
+          // Document RAG Onboarding Empty State
+          <div className="h-full flex flex-col items-center justify-center text-center p-4 max-w-xl mx-auto space-y-6">
             <motion.div
-              className="w-20 h-20 rounded-full glass-panel flex items-center justify-center mb-6 shadow-2xl"
-              animate={{ y: [0, -8, 0] }}
+              className="w-20 h-20 rounded-2xl glass-panel flex items-center justify-center shadow-2xl border border-black/10 dark:border-white/15"
+              animate={{ y: [0, -6, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
             >
-              <div className="w-8 h-8 rounded-full bg-graphite-900 dark:bg-white opacity-80 blur-sm shadow-[0_0_20px_rgba(255,255,255,0.8)]" />
+              <div className="w-10 h-10 rounded-xl bg-graphite-950 dark:bg-white flex items-center justify-center text-white dark:text-graphite-950 shadow-md">
+                <FileText className="h-5 w-5" />
+              </div>
             </motion.div>
-            <h2 className="text-2xl font-semibold text-graphite-900 dark:text-graphite-50 mb-2">
-              What would you like to know?
-            </h2>
-            <p className="text-sm text-graphite-500 dark:text-graphite-400 max-w-md mb-8">
-              Your AI has indexed your knowledge base. Ask a question to retrieve precise context and reasoning.
-            </p>
 
-            {/* Prompt Suggestion Chips */}
-            <div className="w-full max-w-md grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {samplePrompts.map((prompt, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => handleSend(prompt)}
-                  className="magnetic-target flex items-center justify-between rounded-xl border border-black/10 dark:border-white/10 bg-white/50 dark:bg-graphite-900/40 p-3 text-left text-xs text-graphite-700 dark:text-graphite-300 hover:border-black/20 dark:hover:border-white/25 hover:bg-white/80 dark:hover:bg-graphite-900/80 hover:text-graphite-950 dark:hover:text-white transition-all shadow-sm group"
-                >
-                  <span className="truncate">{prompt}</span>
-                  <ArrowRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
-                </button>
-              ))}
+            <div className="space-y-2">
+              <h2 className="text-2xl font-bold tracking-tight text-graphite-900 dark:text-white">
+                Chat with Your Documents
+              </h2>
+              <p className="text-xs sm:text-sm text-graphite-600 dark:text-graphite-300 max-w-md leading-relaxed">
+                Upload a PDF, TXT, or CSV file to build a searchable knowledge base. Then ask questions and receive grounded answers with citations and retrieved context.
+              </p>
+            </div>
+
+            {/* Workflow Step Cards */}
+            <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+              {onboardingSteps.map((item) => {
+                const IconComponent = item.icon
+                return (
+                  <div
+                    key={item.step}
+                    className="rounded-2xl border border-black/10 dark:border-white/10 bg-white/50 dark:bg-graphite-900/40 p-3.5 space-y-1.5 shadow-sm transition-all hover:border-black/20 dark:hover:border-white/20 hover:bg-white/70 dark:hover:bg-graphite-900/70"
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-black/5 dark:bg-white/10 text-graphite-900 dark:text-white text-xs font-bold font-mono">
+                        {item.step}
+                      </div>
+                      <IconComponent className="h-4 w-4 text-graphite-700 dark:text-zinc-300" />
+                      <h4 className="text-xs font-bold text-graphite-900 dark:text-white">
+                        {item.title}
+                      </h4>
+                    </div>
+                    <p className="text-[11px] text-graphite-500 dark:text-graphite-400 leading-normal pl-8">
+                      {item.desc}
+                    </p>
+                  </div>
+                )
+              })}
             </div>
           </div>
         ) : (
@@ -180,13 +217,17 @@ export default function ChatPanel({
 
                 {/* Message Bubble */}
                 <div
-                  className={`max-w-[82%] rounded-2xl border p-4 text-xs leading-relaxed space-y-2 backdrop-blur-xl ${
+                  className={`max-w-[88%] sm:max-w-[82%] rounded-2xl border p-4 text-xs leading-relaxed space-y-2 backdrop-blur-xl ${
                     msg.role === "user"
                       ? "bg-graphite-900 dark:bg-zinc-900/90 border-graphite-900 dark:border-white/20 text-white shadow-lg"
                       : "bg-white/80 dark:bg-zinc-950/90 border-black/10 dark:border-white/10 text-graphite-900 dark:text-zinc-200 shadow-md"
                   }`}
                 >
-                  <div className="whitespace-pre-wrap">{msg.content}</div>
+                  {msg.role === "user" ? (
+                    <div className="whitespace-pre-wrap">{msg.content}</div>
+                  ) : (
+                    <MarkdownRenderer content={msg.content} />
+                  )}
 
                   {/* Clickable Backend Citations */}
                   {msg.sources && msg.sources.length > 0 && (
