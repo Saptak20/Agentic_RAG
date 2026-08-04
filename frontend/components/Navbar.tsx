@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react"
 import { useAppStore } from "@/lib/store"
-import { Bot, Database, Sparkles, Github, AlertTriangle } from "lucide-react"
+import { Bot, Database, Sparkles, Github, AlertTriangle, Menu, Sun, Moon } from "lucide-react"
 
 interface NavbarProps {
   isStoreReady?: boolean
@@ -11,7 +11,7 @@ interface NavbarProps {
 }
 
 export default function Navbar({ isStoreReady = false, chunksCount = 0, isOffline = false }: NavbarProps) {
-  const { toggleCommandPalette, theme, toggleTheme } = useAppStore()
+  const { toggleCommandPalette, theme, toggleTheme, toggleMobileSidebar } = useAppStore()
 
   useEffect(() => {
     const root = document.documentElement
@@ -23,27 +23,36 @@ export default function Navbar({ isStoreReady = false, chunksCount = 0, isOfflin
   }, [theme])
 
   return (
-    <header className="fixed top-4 left-4 right-4 z-40 mx-auto max-w-7xl">
-      <div className="glass-panel flex h-14 items-center justify-between rounded-2xl px-6">
-        {/* Brand & Logo */}
-        <div className="flex items-center gap-3">
+    <header className="fixed top-2 sm:top-4 left-2 sm:left-4 right-2 sm:right-4 z-40 mx-auto max-w-7xl">
+      <div className="glass-panel flex h-14 items-center justify-between rounded-2xl px-3 sm:px-6">
+        {/* Brand & Mobile Sidebar Toggle */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={toggleMobileSidebar}
+            className="lg:hidden flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 dark:border-white/10 bg-white/60 dark:bg-graphite-900/60 text-graphite-700 dark:text-graphite-300 hover:text-graphite-950 dark:hover:text-white transition-all shadow-sm"
+            title="Open Knowledge Base menu"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-graphite-900 dark:bg-white text-white dark:text-graphite-950 font-bold shadow-md">
             <Bot className="h-4 w-4" />
           </div>
-          <span className="text-sm font-bold tracking-tight text-graphite-900 dark:text-white">
+          <span className="text-xs sm:text-sm font-bold tracking-tight text-graphite-900 dark:text-white">
             Agentic <span className="text-gradient">RAG</span>
           </span>
         </div>
 
         {/* Status Indicators */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
           {isOffline ? (
-            <div className="flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-xs text-amber-600 dark:text-amber-300">
+            <div className="flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs text-amber-600 dark:text-amber-300">
               <AlertTriangle className="h-3.5 w-3.5" />
-              <span>Backend Offline</span>
+              <span>Offline</span>
             </div>
           ) : (
-            <div className="flex items-center gap-2.5 rounded-full border border-black/10 dark:border-white/10 bg-white/40 dark:bg-graphite-900/60 px-3.5 py-1.5 text-xs font-medium backdrop-blur-md">
+            <div className="flex items-center gap-2 sm:gap-2.5 rounded-full border border-black/10 dark:border-white/10 bg-white/40 dark:bg-graphite-900/60 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium backdrop-blur-md">
               <Database className="h-3.5 w-3.5 text-graphite-700 dark:text-zinc-300" />
               <span className="text-graphite-500 dark:text-graphite-400 hidden md:inline">Vector Store:</span>
               <div className="flex items-center gap-1.5">
@@ -55,22 +64,31 @@ export default function Navbar({ isStoreReady = false, chunksCount = 0, isOfflin
                   }`}
                 />
                 <span className={isStoreReady ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-graphite-500 dark:text-graphite-400"}>
-                  {isStoreReady ? `Ready (${chunksCount} Chunks)` : "Empty"}
+                  {isStoreReady ? `${chunksCount} Chunks` : "Empty"}
                 </span>
               </div>
             </div>
           )}
 
-          <div className="hidden lg:flex items-center gap-1.5 rounded-full border border-black/10 dark:border-white/10 bg-white/50 dark:bg-white/5 px-3 py-1 text-xs text-graphite-700 dark:text-zinc-300 font-mono">
+          <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-black/10 dark:border-white/10 bg-white/50 dark:bg-white/5 px-3 py-1 text-xs text-graphite-700 dark:text-zinc-300 font-mono">
             <Sparkles className="h-3.5 w-3.5 text-graphite-500 dark:text-zinc-300" />
             <span>Gemini Flash</span>
           </div>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 dark:border-white/10 bg-white/60 dark:bg-graphite-900/60 text-graphite-700 dark:text-graphite-300 hover:text-graphite-950 dark:hover:text-white transition-all shadow-sm"
+            title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+          >
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
 
           <a
             href="https://github.com"
             target="_blank"
             rel="noreferrer"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 dark:border-white/10 bg-white/60 dark:bg-graphite-900/60 text-graphite-600 dark:text-graphite-400 transition-all hover:bg-black/5 dark:hover:bg-graphite-800 hover:text-graphite-950 dark:hover:text-white"
+            className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 dark:border-white/10 bg-white/60 dark:bg-graphite-900/60 text-graphite-600 dark:text-graphite-400 transition-all hover:bg-black/5 dark:hover:bg-graphite-800 hover:text-graphite-950 dark:hover:text-white"
             title="GitHub Repository"
           >
             <Github className="h-4 w-4" />

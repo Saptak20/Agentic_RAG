@@ -12,6 +12,7 @@ import { GlobeHero } from "@/components/hero/GlobeHero"
 import { MagneticCursor } from "@/components/hero/MagneticCursor"
 import { UploadedFile, RetrievedDoc, AgentReasoning, Message } from "@/lib/types"
 import { fetchSystemStatus, resetBackendSystem } from "@/lib/api"
+import { MessageSquare, UploadCloud } from "lucide-react"
 
 export default function Workspace() {
   const [files, setFiles] = useState<UploadedFile[]>([])
@@ -19,6 +20,7 @@ export default function Workspace() {
   const [retrievedDocs, setRetrievedDocs] = useState<RetrievedDoc[]>([])
   const [agentReasoning, setAgentReasoning] = useState<AgentReasoning | undefined>(undefined)
   const [highlightedDocId, setHighlightedDocId] = useState<string | null>(null)
+  const [mobileTab, setMobileTab] = useState<"chat" | "context">("chat")
 
   // Real Backend Stats
   const [systemStatus, setSystemStatus] = useState({
@@ -28,7 +30,6 @@ export default function Workspace() {
     isOffline: false,
   })
 
-  // Poll real backend status on mount and after uploads
   const refreshStatus = async () => {
     const data = await fetchSystemStatus()
     if (data.status === "offline") {
@@ -74,6 +75,7 @@ export default function Workspace() {
 
   const handleSelectCitation = (source: string) => {
     setHighlightedDocId(source)
+    setMobileTab("context") // Auto switch tab to context view on mobile if citation tapped
     const element = document.getElementById(`doc-chunk-${source}`)
     if (element) {
       element.scrollIntoView({ behavior: "smooth", block: "center" })
@@ -84,12 +86,12 @@ export default function Workspace() {
   }
 
   return (
-    <div className="flex h-screen w-screen pt-20 pb-4 px-4 gap-4 bg-graphite-50 dark:bg-graphite-950 relative overflow-hidden">
-      {/* Background Globe Visualizer & Magnetic Cursor */}
+    <div className="flex h-screen w-screen pt-16 sm:pt-20 pb-2 sm:pb-4 px-2 sm:px-4 gap-2 sm:gap-4 bg-graphite-50 dark:bg-graphite-950 relative overflow-hidden">
+      {/* Background Visualizers */}
       <GlobeHero />
       <MagneticCursor />
 
-      {/* Global Navbar & Command Palette */}
+      {/* Navbar & Command Palette */}
       <Navbar
         isStoreReady={systemStatus.ready}
         chunksCount={systemStatus.chunksCount}
@@ -97,7 +99,7 @@ export default function Workspace() {
       />
       <CommandPalette />
 
-      {/* Left Pane: Connected Sidebar */}
+      {/* Left Pane: Knowledge Base Sidebar (Docked on desktop, drawer on mobile) */}
       <Sidebar
         docsCount={systemStatus.docsCount}
         chunksCount={systemStatus.chunksCount}
@@ -105,36 +107,76 @@ export default function Workspace() {
         onResetStore={handleResetStore}
       />
 
-      {/* Center Pane: Real Chat Experience connected to Python Agent */}
-      <div className="flex-1 min-w-0 h-full flex flex-col gap-4 overflow-hidden">
-        <div className="flex-1 min-h-0">
-          <ChatPanel
-            messages={messages}
-            setMessages={setMessages}
-            onQueryResult={handleQueryResult}
-            onSelectCitation={handleSelectCitation}
-          />
+      {/* Main Container Area */}
+      <div className="flex-1 min-w-0 h-full flex flex-col gap-2 sm:gap-4 overflow-hidden">
+        {/* Mobile View Switcher Tabs (< lg screens) */}
+        <div className="lg:hidden flex items-center p-1 rounded-xl glass-panel text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setMobileTab("chat")}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg transition-all ${
+              mobileTab === "chat"
+                ? "bg-graphite-950 dark:bg-white text-white dark:text-graphite-950 shadow-md font-bold"
+                : "text-graphite-600 dark:text-graphite-400 hover:text-graphite-950 dark:hover:text-white"
+            }`}
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            <span>Chat Thread</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab("context")}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg transition-all ${
+              mobileTab === "context"
+                ? "bg-graphite-950 dark:bg-white text-white dark:text-graphite-950 shadow-md font-bold"
+                : "text-graphite-600 dark:text-graphite-400 hover:text-graphite-950 dark:hover:text-white"
+            }`}
+          >
+            <UploadCloud className="h-3.5 w-3.5" />
+            <span>Docs & Context ({systemStatus.docsCount})</span>
+          </button>
         </div>
-      </div>
 
-      {/* Right Pane: Document Management & Retrieval Context Inspection */}
-      <div className="w-[360px] flex-shrink-0 hidden lg:flex flex-col gap-4 h-full overflow-y-auto pr-1">
-        {/* Document Management Panel */}
-        <UploadPanel
-          files={files}
-          setFiles={setFiles}
-          onUploadSuccess={refreshStatus}
-          onRemoveFile={handleRemoveFile}
-        />
+        {/* Center Workspace Content */}
+        <div className="flex-1 min-h-0 flex gap-4 overflow-hidden">
+          {/* Chat Panel View */}
+          <div
+            className={`flex-1 min-w-0 h-full ${
+              mobileTab === "chat" ? "flex" : "hidden lg:flex"
+            }`}
+          >
+            <ChatPanel
+              messages={messages}
+              setMessages={setMessages}
+              onQueryResult={handleQueryResult}
+              onSelectCitation={handleSelectCitation}
+            />
+          </div>
 
-        {/* Real Retrieved Context Cards */}
-        <RetrievedDocsPanel
-          docs={retrievedDocs}
-          highlightedDocId={highlightedDocId}
-        />
+          {/* Right Context & Inspection Panel View */}
+          <div
+            className={`w-full lg:w-[360px] flex-shrink-0 flex flex-col gap-4 h-full overflow-y-auto pr-1 ${
+              mobileTab === "context" ? "flex" : "hidden lg:flex"
+            }`}
+          >
+            {/* Document Management Panel */}
+            <UploadPanel
+              files={files}
+              setFiles={setFiles}
+              onUploadSuccess={refreshStatus}
+              onRemoveFile={handleRemoveFile}
+            />
 
-        {/* Real Agent Reasoning Panel */}
-        <AgentReasoningPanel reasoning={agentReasoning} />
+            {/* Retrieved Context Cards */}
+            <RetrievedDocsPanel
+              docs={retrievedDocs}
+              highlightedDocId={highlightedDocId}
+            />
+
+            {/* Agent Reasoning Panel */}
+            <AgentReasoningPanel reasoning={agentReasoning} />
+          </div>
+        </div>
       </div>
     </div>
   )
